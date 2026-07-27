@@ -1,0 +1,9 @@
+{
+  "name": "ai-real-estate-agent-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI assistant for Singapore property agents: listing copy, buyer match emails, market reports.",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

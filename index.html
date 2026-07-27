@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Agentic — AI Assistant for SG Property Agents</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0D1B22;
+    --surface:#142A33;
+    --surface-2:#1B3540;
+    --line: rgba(237,234,224,0.12);
+    --paper:#EDEAE0;
+    --paper-dim:#A8B4B8;
+    --brass:#C89B4A;
+    --brass-soft: rgba(200,155,74,0.14);
+    --teal:#3E9484;
+    --teal-soft: rgba(62,148,132,0.16);
+    --alert:#B4483C;
+    --alert-soft: rgba(180,72,60,0.14);
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{ display:flex; min-height:100vh; }
+
+  /* ---- Nav rail ---- */
+  .rail{
+    width:220px; flex-shrink:0;
+    background:#0A1519;
+    border-right:1px solid var(--line);
+    padding:24px 16px;
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .brand{
+    font-family:'Fraunces',serif; font-weight:600; font-size:19px;
+    color:var(--paper); margin:4px 4px 28px 4px; letter-spacing:0.2px;
+  }
+  .brand span{ color:var(--brass); }
+  .nav-item{
+    display:flex; align-items:center; gap:10px;
+    padding:11px 12px; border-radius:8px;
+    color:var(--paper-dim); font-size:14px; font-weight:500;
+    cursor:pointer; border:1px solid transparent;
+    transition: all .15s ease;
+  }
+  .nav-item .num{
+    font-family:'IBM Plex Mono',monospace; font-size:11px;
+    color:var(--paper-dim); opacity:0.6;
+  }
+  .nav-item:hover{ background:var(--surface); color:var(--paper); }
+  .nav-item.active{
+    background:var(--surface-2); color:var(--paper);
+    border-color:var(--line);
+  }
+  .nav-item.active .num{ color:var(--brass); opacity:1; }
+  .rail-foot{
+    margin-top:auto; padding:12px; font-size:11.5px; color:var(--paper-dim);
+    border-top:1px solid var(--line); line-height:1.6;
+  }
+
+  /* ---- Main ---- */
+  .main{ flex:1; padding:32px 40px 60px; max-width:1180px; }
+  .topline{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    margin-bottom:28px; gap:20px;
+  }
+  h1{
+    font-family:'Fraunces',serif; font-weight:600; font-size:28px; margin:0 0 6px 0;
+  }
+  .sub{ color:var(--paper-dim); font-size:14.5px; margin:0; max-width:560px; }
+  .agent-chip{
+    background:var(--surface); border:1px solid var(--line); border-radius:999px;
+    padding:7px 14px; font-size:12.5px; color:var(--paper-dim); white-space:nowrap;
+  }
+  .agent-chip b{ color:var(--paper); font-weight:600; }
+
+  .panel{
+    display:grid; grid-template-columns: 1fr 1fr; gap:24px;
+  }
+  @media (max-width: 880px){ .panel{ grid-template-columns:1fr; } .main{padding:24px;} .rail{width:76px;} .rail .label-text{display:none;} .brand{font-size:0;} .brand::after{content:'A';font-size:20px;} }
+
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px;
+  }
+  .card h3{
+    font-family:'Fraunces',serif; font-size:15px; font-weight:600; margin:0 0 16px 0;
+    color:var(--paper); display:flex; align-items:center; gap:8px;
+  }
+  .card h3 .tag{
+    font-family:'IBM Plex Mono',monospace; font-size:10px; font-weight:500;
+    background:var(--brass-soft); color:var(--brass); padding:2px 7px; border-radius:4px;
+    text-transform:uppercase; letter-spacing:0.5px;
+  }
+  label{ display:block; font-size:12px; color:var(--paper-dim); margin:14px 0 6px; font-weight:500; }
+  label:first-of-type{ margin-top:0; }
+  input, select, textarea{
+    width:100%; background:var(--ink); border:1px solid var(--line); color:var(--paper);
+    border-radius:7px; padding:9px 11px; font-size:13.5px; font-family:'Inter',sans-serif;
+    outline:none;
+  }
+  input:focus, select:focus, textarea:focus{ border-color:var(--brass); }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  textarea{ resize:vertical; min-height:56px; }
+
+  .btn{
+    margin-top:20px; width:100%; padding:12px; border-radius:8px; border:none;
+    background:var(--brass); color:#241B0C; font-weight:600; font-size:13.5px;
+    cursor:pointer; transition:filter .15s;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn:hover{ filter:brightness(1.08); }
+  .btn:disabled{ opacity:0.6; cursor:default; }
+
+  .output{
+    display:flex; flex-direction:column; min-height:340px;
+  }
+  .output-body{
+    flex:1; font-size:13.8px; line-height:1.65; color:var(--paper);
+    white-space:pre-wrap;
+  }
+  .placeholder{
+    color:var(--paper-dim); font-size:13px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; height:100%; gap:8px; padding:30px 10px;
+  }
+  .spinner{
+    width:18px; height:18px; border-radius:50%;
+    border:2px solid rgba(237,234,224,0.25); border-top-color:var(--brass);
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .match-score{
+    display:inline-flex; align-items:center; gap:6px; background:var(--teal-soft);
+    color:var(--teal); font-size:12px; font-weight:600; padding:5px 10px; border-radius:6px;
+    margin-bottom:12px; font-family:'IBM Plex Mono',monospace;
+  }
+
+  .compliance{
+    margin-top:16px; padding:10px 12px; border-radius:7px; background:var(--brass-soft);
+    border:1px solid rgba(200,155,74,0.3); font-size:11.5px; color:var(--brass);
+    font-family:'IBM Plex Mono',monospace; line-height:1.5;
+  }
+
+  table.mreport{ width:100%; border-collapse:collapse; font-size:12.5px; margin-top:4px; }
+  table.mreport th{
+    text-align:left; font-weight:500; color:var(--paper-dim); font-size:11px;
+    text-transform:uppercase; letter-spacing:0.4px; padding:6px 8px; border-bottom:1px solid var(--line);
+    font-family:'IBM Plex Mono',monospace;
+  }
+  table.mreport td{
+    padding:7px 8px; border-bottom:1px solid var(--line); color:var(--paper);
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .stat-row{ display:flex; gap:14px; margin:14px 0 6px; }
+  .stat{ background:var(--ink); border:1px solid var(--line); border-radius:8px; padding:12px 14px; flex:1; }
+  .stat .v{ font-family:'IBM Plex Mono',monospace; font-size:19px; color:var(--brass); font-weight:500; }
+  .stat .l{ font-size:11px; color:var(--paper-dim); margin-top:2px; }
+
+  .tabhide{ display:none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="rail">
+    <div class="brand"><span>Ag</span>entic</div>
+    <div class="nav-item active" data-tab="listing"><span class="num">01</span><span class="label-text">&nbsp;Listing copy</span></div>
+    <div class="nav-item" data-tab="match"><span class="num">02</span><span class="label-text">&nbsp;Buyer match</span></div>
+    <div class="nav-item" data-tab="report"><span class="num">03</span><span class="label-text">&nbsp;Market report</span></div>
+    <div class="rail-foot">CEA-aware output<br>PDPA-safe by design<br>Pro plan — 187/200 used</div>
+  </div>
+
+  <div class="main">
+
+    <!-- LISTING TAB -->
+    <div id="tab-listing">
+      <div class="topline">
+        <div>
+          <h1>Listing description generator</h1>
+          <p class="sub">Turn property details into portal-ready copy — with the CEA disclosure and your registration number attached automatically.</p>
+        </div>
+        <div class="agent-chip"><b>Priya Shankar</b> · CEA R0XXXXX</div>
+      </div>
+      <div class="panel">
+        <div class="card">
+          <h3>Property details <span class="tag">Input</span></h3>
+          <div class="row2">
+            <div><label>Property type</label>
+              <select id="l-type"><option>HDB resale</option><option>Condo</option><option>Landed</option><option>EC</option></select>
+            </div>
+            <div><label>Tenure / lease</label><input id="l-tenure" value="99-yr, 61 yrs left"></div>
+          </div>
+          <label>Address / project</label>
+          <input id="l-address" value="Blk 215C Compassvale Drive, Sengkang">
+          <div class="row2">
+            <div><label>Size</label><input id="l-size" value="1,163 sqft, 4-room"></div>
+            <div><label>Asking price</label><input id="l-price" value="$598,000"></div>
+          </div>
+          <div class="row2">
+            <div><label>Nearest MRT</label><input id="l-mrt" value="Sengkang LRT — 4 min walk"></div>
+            <div><label>Length</label>
+              <select id="l-length"><option>Portal (medium)</option><option>WhatsApp (short)</option><option>Brochure (long)</option></select>
+            </div>
+          </div>
+          <label>Key features</label>
+          <textarea id="l-features">Corner unit, renovated 2022, high floor unblocked view, walking distance to Compass One mall</textarea>
+          <button class="btn" onclick="runListing()">✦ Generate listing copy</button>
+        </div>
+        <div class="card output">
+          <h3>Generated copy <span class="tag">Output</span></h3>
+          <div class="output-body" id="l-output">
+            <div class="placeholder">Fill in the details and generate — your copy will appear here, ready to paste into PropertyGuru, 99.co, or WhatsApp.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MATCH TAB -->
+    <div id="tab-match" class="tabhide">
+      <div class="topline">
+        <div>
+          <h1>Buyer match &amp; outreach email</h1>
+          <p class="sub">Score a new listing against a saved buyer profile, then draft the follow-up so it reads considered, not copy-pasted.</p>
+        </div>
+        <div class="agent-chip"><b>Priya Shankar</b> · CEA R0XXXXX</div>
+      </div>
+      <div class="panel">
+        <div class="card">
+          <h3>Buyer profile <span class="tag">Input</span></h3>
+          <label>Buyer name</label>
+          <input id="m-name" value="The Tans">
+          <div class="row2">
+            <div><label>Budget</label><input id="m-budget" value="Up to $620,000"></div>
+            <div><label>Unit type</label><input id="m-type" value="4-room HDB, resale"></div>
+          </div>
+          <div class="row2">
+            <div><label>Preferred area</label><input id="m-area" value="Sengkang / Punggol"></div>
+            <div><label>Must-haves</label><input id="m-musts" value="Near MRT, high floor, school zone"></div>
+          </div>
+          <label>New listing to match</label>
+          <textarea id="m-listing">4-room, Blk 215C Compassvale Drive, Sengkang. $598,000. High floor, 4 min to Sengkang LRT. Within 1km of Compassvale Primary.</textarea>
+          <button class="btn" onclick="runMatch()">✦ Score match &amp; draft email</button>
+        </div>
+        <div class="card output">
+          <h3>Match result <span class="tag">Output</span></h3>
+          <div class="output-body" id="m-output">
+            <div class="placeholder">Add a buyer profile and a listing — the match score and a ready-to-send email will appear here.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORT TAB -->
+    <div id="tab-report" class="tabhide">
+      <div class="topline">
+        <div>
+          <h1>Market report generator</h1>
+          <p class="sub">A client-ready price and transaction summary, grounded in URA / HDB resale data — not the model's memory.</p>
+        </div>
+        <div class="agent-chip"><b>Priya Shankar</b> · CEA R0XXXXX</div>
+      </div>
+      <div class="panel">
+        <div class="card">
+          <h3>Report scope <span class="tag">Input</span></h3>
+          <label>Town / district</label>
+          <input id="r-area" value="Sengkang, District 19">
+          <div class="row2">
+            <div><label>Property type</label>
+              <select id="r-type"><option>HDB resale</option><option>Condo</option><option>Landed</option></select>
+            </div>
+            <div><label>Time range</label>
+              <select id="r-range"><option>Last 6 months</option><option>Last 12 months</option><option>Last 24 months</option></select>
+            </div>
+          </div>
+          <label>Client note (optional)</label>
+          <textarea id="r-note">For the Tans — comparing 4-room resale options before they commit.</textarea>
+          <button class="btn" onclick="runReport()">✦ Generate market report</button>
+        </div>
+        <div class="card output">
+          <h3>Generated report <span class="tag">Output</span></h3>
+          <div class="output-body" id="r-output">
+            <div class="placeholder">Choose a town and generate — a price trend, comparable transactions, and yield estimate will appear here.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.nav-item').forEach(item=>{
+  item.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+    item.classList.add('active');
+    ['listing','match','report'].forEach(t=>{
+      document.getElementById('tab-'+t).className = (t===item.dataset.tab)?'':'tabhide';
+    });
+  });
+});
+
+function showLoading(elId, msg){
+  document.getElementById(elId).innerHTML =
+    '<div class="placeholder"><div class="spinner"></div>'+msg+'</div>';
+}
+
+async function runListing(){
+  showLoading('l-output','Asking Claude to draft the copy…');
+  const type=document.getElementById('l-type').value, addr=document.getElementById('l-address').value,
+        size=document.getElementById('l-size').value, price=document.getElementById('l-price').value,
+        mrt=document.getElementById('l-mrt').value, feat=document.getElementById('l-features').value,
+        tenure=document.getElementById('l-tenure').value, length=document.getElementById('l-length').value;
+
+  try{
+    const response = await fetch("/api/generate-listing", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type, address:addr, size, price, mrt, features:feat, tenure, length })
+    });
+
+    const result = await response.json();
+    if(!response.ok){ throw new Error(result.error || ("Request failed with status " + response.status)); }
+
+    const copy = result.copy || "(No text returned — try generating again.)";
+
+    document.getElementById('l-output').innerHTML =
+      `<div style="white-space:pre-wrap;">${escapeHtml(copy)}</div>
+<div class="compliance">CEA disclosure: Marketed by Priya Shankar, CEA Reg. No. R0XXXXX, on behalf of the property owner. Information believed accurate but not warranted; buyers should verify independently. No claims of guaranteed returns have been made.<br><br>This line is appended automatically by the system and is not generated by the model — the app never lets the disclosure be skipped or edited by the AI step.</div>`;
+  } catch(err){
+    document.getElementById('l-output').innerHTML =
+      `<div class="placeholder" style="color:var(--alert);">Couldn't generate right now — ${escapeHtml(err.message)}.<br>Try again in a moment.</div>`;
+  }
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.innerText = str;
+  return d.innerHTML;
+}
+
+async function runMatch(){
+  showLoading('m-output','Scoring match &amp; drafting…');
+  const name=document.getElementById('m-name').value, budget=document.getElementById('m-budget').value,
+        type=document.getElementById('m-type').value, area=document.getElementById('m-area').value,
+        musts=document.getElementById('m-musts').value, listing=document.getElementById('m-listing').value;
+
+  try{
+    const response = await fetch("/api/match-buyer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, budget, type, area, musts, listing })
+    });
+
+    const parsed = await response.json();
+    if(!response.ok){ throw new Error(parsed.error || ("Request failed with status " + response.status)); }
+
+    const metCount = parsed.criteria.filter(c=>c.met).length;
+    const rows = parsed.criteria.map(c=>
+      `<tr><td>${escapeHtml(c.label)}</td><td>${escapeHtml(c.buyer_wants)}</td><td>${escapeHtml(c.listing_has)}</td><td style="color:${c.met?'var(--teal)':'var(--alert)'}">${c.met?'✓':'✕'}</td></tr>`
+    ).join('');
+
+    document.getElementById('m-output').innerHTML =
+`<div class="match-score">● ${metCount} / ${parsed.criteria.length} criteria met — ${metCount===parsed.criteria.length?'strong match':'partial match'}</div>
+<table class="mreport">
+<tr><th>Criterion</th><th>Buyer wants</th><th>This listing</th><th></th></tr>
+${rows}
+</table>
+<br>
+<b style="font-family:'Fraunces',serif;font-size:14px;">Drafted email</b><br><br>
+<i>Subject: ${escapeHtml(parsed.email_subject)}</i><br><br>
+<div style="white-space:pre-wrap;">${escapeHtml(parsed.email_body)}</div>
+<div class="compliance">PDPA note: buyer contact details used here were already collected with the buyer's consent during onboarding — this tool does not collect or store new personal data.</div>`;
+  } catch(err){
+    document.getElementById('m-output').innerHTML =
+      `<div class="placeholder" style="color:var(--alert);">Couldn't generate right now — ${escapeHtml(err.message)}.<br>Try again in a moment.</div>`;
+  }
+}
+
+async function runReport(){
+  showLoading('r-output','Preparing analysis…');
+  const area=document.getElementById('r-area').value, ptype=document.getElementById('r-type').value,
+        range=document.getElementById('r-range').value, note=document.getElementById('r-note').value;
+
+  try{
+    const response = await fetch("/api/generate-report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ area, ptype, range, note })
+    });
+
+    const result = await response.json();
+    if(!response.ok){ throw new Error(result.error || ("Request failed with status " + response.status)); }
+
+    const { analysis, transactions, stats } = result;
+
+    const rows = transactions.map(t=>
+      `<tr><td>${t.block}</td><td>${t.floor}</td><td>${t.size}</td><td>${t.price}</td><td>${t.date}</td></tr>`
+    ).join('');
+
+    document.getElementById('r-output').innerHTML =
+`<b style="font-family:'Fraunces',serif;font-size:15px;">${escapeHtml(area)} — ${escapeHtml(ptype)} Market Snapshot</b>
+<div style="color:var(--paper-dim);font-size:12px;margin-top:2px;">${escapeHtml(range)} · source: HDB Resale Flat Prices (data.gov.sg), URA Realis</div>
+
+<div class="stat-row">
+  <div class="stat"><div class="v">${stats.median}</div><div class="l">Median resale price</div></div>
+  <div class="stat"><div class="v">${stats.change}</div><div class="l">Change vs. prior period</div></div>
+  <div class="stat"><div class="v">${stats.lease}</div><div class="l">Typical lease remaining</div></div>
+</div>
+
+<b style="font-size:12.5px;">Recent comparable transactions</b>
+<table class="mreport">
+<tr><th>Block</th><th>Floor</th><th>Size</th><th>Price</th><th>Date</th></tr>
+${rows}
+</table>
+<br>
+<div style="white-space:pre-wrap;">${escapeHtml(analysis)}</div>
+
+<div class="compliance">Grounding note: the transaction table and stats above are illustrative placeholder data — Claude wrote only the analysis paragraph, and was instructed to treat the table as fixed fact rather than invent its own figures. In production, the table itself would be replaced by a live HDB/URA data feed (this requires a small server-side proxy — those APIs don't support direct browser calls from a prototype like this one), with the same rule applied: the model narrates, it never originates the numbers.</div>`;
+  } catch(err){
+    document.getElementById('r-output').innerHTML =
+      `<div class="placeholder" style="color:var(--alert);">Couldn't generate right now — ${escapeHtml(err.message)}.<br>Try again in a moment.</div>`;
+  }
+}
+</script>
+</body>
+</html>

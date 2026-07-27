@@ -9,11 +9,13 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Server is missing ANTHROPIC_API_KEY. Set it in Vercel > Project Settings > Environment Variables.' });
   }
 
-  const { name, budget, type, area, musts, listing } = req.body || {};
+  const { name, budget, type, area, musts, listing, agentName } = req.body || {};
 
   if (!listing) {
     return res.status(400).json({ error: 'Missing required field: listing.' });
   }
+
+  const signOff = agentName || 'the agent';
 
   const prompt = `You are helping a Singapore property agent decide whether a new listing fits a buyer's profile, and draft a follow-up email if it does.
 
@@ -29,7 +31,7 @@ ${listing}
 
 Compare the listing against each of the buyer's stated criteria (budget, unit type, area/location, and each distinct must-have). For each, note what the buyer wants, what the listing actually offers (based only on the listing text given — do not invent details), and whether it's met.
 
-Then draft a short, specific follow-up email to the buyer from the agent (sign-off "Priya"). It should read like it was written by someone who remembers this buyer's actual criteria, not a template. Do not invent facts about the listing beyond what's given above. Do not include a subject line inside the body field.
+Then draft a short, specific follow-up email to the buyer from the agent (sign-off "${signOff}"). It should read like it was written by someone who remembers this buyer's actual criteria, not a template. Do not invent facts about the listing beyond what's given above. Do not include a subject line inside the body field.
 
 Respond with ONLY valid JSON, no markdown code fences, no commentary, matching exactly this shape:
 {
